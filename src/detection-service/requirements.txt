@@ -1,19 +1,8 @@
-# Install in two steps (TensorFlow is ~350MB and may timeout on slow networks)
-#
-# Step 1 — lightweight packages (fast):
-#   py -m pip install -r requirements-base.txt
-#
-# Step 2 — TensorFlow (slow, run separately):
-#   py -m pip install --default-timeout=1000 tensorflow
-#
-# Or run the PowerShell script from project root:
-#   .\scripts\install-detection-deps.ps1
-
 fastapi
 uvicorn[standard]
 opencv-python-headless
-numpy
+numpy==2.5.3
 requests
 pydantic
 python-multipart
-tensorflow
+tensorflow==2.21.0
