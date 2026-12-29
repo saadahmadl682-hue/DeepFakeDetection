@@ -81,8 +81,8 @@ export async function POST(req: NextRequest) {
         message:
           message.includes("fetch") ||
           message.includes("ECONNREFUSED") ||
-          message.includes("Failed to parse URL")
-            ? "Could not reach the detection service. Set DETECTION_SERVICE_URL to the Hugging Face runtime URL, for example https://aizaz11-deepfake-detector.hf.space"
+          message.includes("Failed to parse URL") || message.includes("timeout")
+            ? `Could not reach the Railway detection service: ${message}`
             : message,
       },
       { status: 503 }
