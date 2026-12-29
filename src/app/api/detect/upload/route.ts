@@ -73,17 +73,19 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(data);
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Could not reach detection service";
+    const error = err instanceof Error ? err : new Error(String(err));
+    const cause = error.cause;
+
+    console.error("[Detection Upload Error]", {
+      message: error.message,
+      cause: cause instanceof Error ? cause.message : cause,
+      stack: error.stack,
+    });
 
     return NextResponse.json(
       {
-        message:
-          message.includes("fetch") ||
-          message.includes("ECONNREFUSED") ||
-          message.includes("Failed to parse URL") || message.includes("timeout")
-            ? `Could not reach the Railway detection service: ${message}`
-            : message,
+        message: `Detection service error: ${error.message}`,
+        cause: cause instanceof Error ? cause.message : String(cause ?? "No additional cause"),
       },
       { status: 503 }
     );
