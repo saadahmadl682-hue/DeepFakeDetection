@@ -12,21 +12,20 @@ export default function PrivacyPolicy() {
         <h1 className={styles.heading}>Privacy Policy</h1>
         <p className={styles.lead}>
           Your privacy is our priority. DeepFakeDetection is built so your videos
-          and detection results stay on your device — not on our servers.
+          stay on your device — not on our servers.
         </p>
 
         <section className={styles.section}>
           <h2 className={styles.sectionHeading}>What We Do Not Collect</h2>
           <p className={styles.para}>
             We do not collect, upload, or store your videos on our servers. When
-            you run a detection, your file is processed locally on your computer
-            through the detection service on your machine. Results are saved only
-            in your browser and are never sent to our cloud or database.
+            you run a detection, your file is processed inside your browser. We
+            save only the result and file details: file name, size, format, FPS,
+            frame counts, prediction, confidence and processing time.
           </p>
           <ul className={styles.list}>
             <li>Videos are never uploaded to our servers</li>
-            <li>Detection results are never stored on our servers</li>
-            <li>Your analysis history stays in your browser only</li>
+            <li>Video frames and previews stay in your browser only</li>
             <li>We do not sell or share your media or detection data</li>
           </ul>
         </section>
@@ -34,10 +33,9 @@ export default function PrivacyPolicy() {
         <section className={styles.section}>
           <h2 className={styles.sectionHeading}>How Detection Works</h2>
           <p className={styles.para}>
-            All videos and results are analyzed locally on your device. The
-            detection model runs on your computer, and your media never leaves
-            your machine for processing. Nothing from your upload is persisted on
-            our backend.
+            The detection model is downloaded to your browser and runs there.
+            Your video never leaves your device for processing. When it is done,
+            the result and file details listed above are saved to your account.
           </p>
         </section>
 

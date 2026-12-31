@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import BuyModelButton from "@/components/BuyModelButton";
-import { analyzeVideoWithModel } from "@/lib/modelDetection";
+import { analyzeVideoInBrowser } from "@/lib/edgeDetection";
 import { reportDetectionMetadata, saveLocalDetection } from "@/lib/localDetection";
 import { safeJson } from "@/lib/safeJson";
 import styles from "@/styles/uploadForm.module.css";
@@ -87,7 +87,7 @@ export default function UploadForm() {
     setProgress(0);
 
     try {
-      const result = await analyzeVideoWithModel(file, modelVersion, setProgress);
+      const result = await analyzeVideoInBrowser(file, modelVersion, setProgress);
       saveLocalDetection(result);
       await reportDetectionMetadata(result);
       router.push(`/dashboard/${result.id}`);
@@ -100,8 +100,8 @@ export default function UploadForm() {
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
       <p className={styles.statusText}>
-        Your video is analyzed on your computer by the local Python detection service.
-        It is not uploaded to any cloud server. Results stay in your browser only.
+        Your video is analyzed inside this browser. The video is never uploaded.
+        Only the result and file details (name, size, FPS) are saved on our server.
       </p>
 
       <div className={styles.field}>
@@ -140,14 +140,14 @@ export default function UploadForm() {
         <input
           id="file"
           type="file"
-          accept="video/mp4,video/quicktime,video/x-msvideo"
+          accept="video/mp4,video/quicktime,video/webm"
           onChange={handleFileChange}
           disabled={stage === "processing"}
           className={styles.fileInput}
         />
 
         <label htmlFor="file" className={styles.dropzoneLabel}>
-          {file ? file.name : "Click to choose a video file (MP4, MOV, AVI — max 100MB)"}
+          {file ? file.name : "Click to choose a video file (MP4 works best, MOV, WebM)"}
         </label>
       </div>
 

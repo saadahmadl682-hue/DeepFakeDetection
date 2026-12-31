@@ -35,7 +35,7 @@ export default function DetectionHistoryTable() {
   return (
     <div className={styles.tableWrap}>
       <p className={styles.empty} style={{ marginBottom: "12px", fontSize: "13px" }}>
-        History is stored only in this browser. It never leaves your device.
+        This history is stored in this browser. Your videos never leave your device.
       </p>
       <table className={styles.table}>
         <thead>
