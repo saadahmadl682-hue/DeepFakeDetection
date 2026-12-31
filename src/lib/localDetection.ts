@@ -10,6 +10,9 @@ export interface FrameAnalysisResult {
   frameIndex: number;
   sourceFrameIndex: number;
   timestampSec: number;
+  /** Change in the video's fake score (percentage points) caused by this frame.
+      Above 0 = pushed towards Deepfake, below 0 = pushed towards Real. */
+  influence?: number;
   // Only set by the old Python service. The model itself gives one score per video.
   label?: string;
   confidence?: number;

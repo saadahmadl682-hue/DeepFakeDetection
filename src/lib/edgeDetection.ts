@@ -200,6 +200,17 @@ async function readVideo(file: File, onFrame: (done: number) => void) {
   }
 }
 
+/** Copy of the features where one frame is replaced by the average of the other frames. */
+function hideFrame(features: Float32Array, hidden: number): Float32Array {
+  const copy = features.slice();
+  for (let f = 0; f < FEATURES; f++) {
+    let sum = 0;
+    for (let i = 0; i < FRAME_COUNT; i++) if (i !== hidden) sum += features[i * FEATURES + f];
+    copy[hidden * FEATURES + f] = sum / (FRAME_COUNT - 1);
+  }
+  return copy;
+}
+
 export async function analyzeVideoInBrowser(
   file: File,
   modelVersion: string,
@@ -226,10 +237,19 @@ export async function analyzeVideoInBrowser(
     onProgress(40 + Math.round(((i + 1) / FRAME_COUNT) * 58));
   }
 
-  const sequence = new ort.Tensor("float32", features, [1, FRAME_COUNT, FEATURES]);
-  const score = (await head.run({ [head.inputNames[0]]: sequence }))[head.outputNames[0]].data[0];
+  const scoreOf = async (sequence: Float32Array) => {
+    const input = new ort.Tensor("float32", sequence, [1, FRAME_COUNT, FEATURES]);
+    return (await head.run({ [head.inputNames[0]]: input }))[head.outputNames[0]].data[0];
+  };
+  const score = await scoreOf(features.slice()); // copy: the worker takes the data it is given
   if (!Number.isFinite(score)) throw new Error("The model did not return a valid score.");
   const isFake = score >= 0.5;
+
+  // How much did each frame matter? Hide one frame at a time and score the video again.
+  for (let i = 0; i < FRAME_COUNT; i++) {
+    const change = score - (await scoreOf(hideFrame(features, i)));
+    video.frameResults[i].influence = Math.round(change * 10_000) / 100;
+  }
   onProgress(100);
 
   return {
