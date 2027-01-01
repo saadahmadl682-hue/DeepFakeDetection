@@ -7,7 +7,10 @@ export function getGoogleRedirectUri() {
   return `${base}/api/auth/google/callback`;
 }
 
-export function getGoogleAuthUrl() {
+/** Cookie that ties the Google reply to the browser that started the login. */
+export const GOOGLE_STATE_COOKIE = "google_oauth_state";
+
+export function getGoogleAuthUrl(state: string) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
     throw new Error("GOOGLE_CLIENT_ID is not configured");
@@ -20,6 +23,7 @@ export function getGoogleAuthUrl() {
     scope: "openid email profile",
     access_type: "online",
     prompt: "select_account",
+    state,
   });
 
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;

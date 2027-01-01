@@ -10,9 +10,15 @@ export interface FrameAnalysisResult {
   frameIndex: number;
   sourceFrameIndex: number;
   timestampSec: number;
-  label: string;
-  confidence: number;
-  regions: ManipulatedRegion[];
+  /** Change in the video's fake score (percentage points) caused by this frame.
+      Above 0 = pushed towards Deepfake, below 0 = pushed towards Real. */
+  influence?: number;
+  /** 7x7 grid (row by row): how much each area of this frame pushed towards Deepfake, in points. */
+  areas?: number[];
+  // Only set by the old Python service. The model itself gives one score per video.
+  label?: string;
+  confidence?: number;
+  regions?: ManipulatedRegion[];
   thumbnailBase64?: string;
 }
 
@@ -60,7 +66,34 @@ export function getLocalDetection(id: string): LocalDetectionResult | null {
 
 export function saveLocalDetection(result: LocalDetectionResult) {
   const existing = getLocalDetections();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([result, ...existing]));
+  const withoutFrames = (d: LocalDetectionResult) => ({ ...d, frameResults: undefined });
+  // Browser storage is small (about 5 MB). When it is full, drop old frame pictures first.
+  const attempts = [
+    [result, ...existing],
+    [result, ...existing.map(withoutFrames)],
+    [result, ...existing].map(withoutFrames),
+  ];
+  for (const list of attempts) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      return;
+    } catch {
+      // Storage is full, try the smaller version
+    }
+  }
+  throw new Error("Browser storage is full. Delete some old results and try again.");
+}
+
+export function saveFrameAreas(id: string, frameIndex: number, areas: number[]) {
+  const list = getLocalDetections();
+  const frame = list.find((d) => d.id === id)?.frameResults?.[frameIndex];
+  if (!frame) return;
+  frame.areas = areas;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // Storage is full: the areas still show until the page is closed
+  }
 }
 
 export function deleteLocalDetection(id: string) {

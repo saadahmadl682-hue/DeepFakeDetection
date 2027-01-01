@@ -128,6 +128,41 @@
   box-shadow: 0 0 0 3px var(--bg-button-hover);
 }
 
+.passwordWrap {
+  position: relative;
+}
+
+.passwordInput {
+  box-sizing: border-box;
+  width: 100%;
+  padding-right: 4rem;
+}
+
+/* Edge adds its own eye icon */
+.passwordInput::-ms-reveal {
+  display: none;
+}
+
+.passwordToggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--accent-blue);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.passwordToggle:hover {
+  text-decoration: underline;
+}
+
 .rowBetween {
   display: flex;
   align-items: center;

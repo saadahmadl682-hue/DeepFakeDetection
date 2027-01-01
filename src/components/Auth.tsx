@@ -6,6 +6,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 import { safeJson } from "@/lib/safeJson";
 import styles from "@/styles/auth.module.css";
 
@@ -194,16 +195,7 @@ function AuthForm() {
             <label className={styles.label} htmlFor="password">
               Password
             </label>
-            <input
-              id="password"
-              type="password"
-              className={styles.input}
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-            />
+            <PasswordInput id="password" value={password} onChange={setPassword} />
           </div>
 
           {isSignup && (
@@ -211,16 +203,7 @@ function AuthForm() {
               <label className={styles.label} htmlFor="confirmPassword">
                 Confirm Password
               </label>
-              <input
-                id="confirmPassword"
-                type="password"
-                className={styles.input}
-                placeholder="••••••••"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={6}
-              />
+              <PasswordInput id="confirmPassword" value={confirmPassword} onChange={setConfirmPassword} />
             </div>
           )}
 

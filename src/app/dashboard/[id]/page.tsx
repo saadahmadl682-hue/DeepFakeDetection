@@ -64,17 +64,14 @@ return ( <main className={styles.wrapper}> <h1 className={styles.title}>Detectio
     className={styles.sectionTitle}
     style={{ fontSize: "14px", marginBottom: "16px" }}
   >
-    This result is stored only on your device. Video metadata (not the file) is reported to the
-    server for admin analytics.
+    Your video was not uploaded. Only the result and file details are reported to the server for
+    admin analytics.
   </p>
 
   <ResultsCard detection={detection} />
 
   {detection.frameResults && detection.frameResults.length > 0 && (
-    <FrameAnalysisPanel
-      frameResults={detection.frameResults}
-      videoPrediction={detection.predictionResult}
-    />
+    <FrameAnalysisPanel detectionId={detection.id} frameResults={detection.frameResults} />
   )}
 </main>
 

@@ -3,6 +3,7 @@
 import { useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 import { safeJson } from "@/lib/safeJson";
 import styles from "@/styles/auth.module.css";
 
@@ -78,32 +79,14 @@ function ResetPasswordContent() {
             <label className={styles.label} htmlFor="password">
               New Password
             </label>
-            <input
-              id="password"
-              type="password"
-              className={styles.input}
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-            />
+            <PasswordInput id="password" value={password} onChange={setPassword} />
           </div>
 
           <div className={styles.field}>
             <label className={styles.label} htmlFor="confirmPassword">
               Confirm Password
             </label>
-            <input
-              id="confirmPassword"
-              type="password"
-              className={styles.input}
-              placeholder="••••••••"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              minLength={6}
-            />
+            <PasswordInput id="confirmPassword" value={confirmPassword} onChange={setConfirmPassword} />
           </div>
 
           {error && <p className={styles.error}>{error}</p>}
