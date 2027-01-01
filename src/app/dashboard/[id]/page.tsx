@@ -71,7 +71,7 @@ return ( <main className={styles.wrapper}> <h1 className={styles.title}>Detectio
   <ResultsCard detection={detection} />
 
   {detection.frameResults && detection.frameResults.length > 0 && (
-    <FrameAnalysisPanel frameResults={detection.frameResults} />
+    <FrameAnalysisPanel detectionId={detection.id} frameResults={detection.frameResults} />
   )}
 </main>
 

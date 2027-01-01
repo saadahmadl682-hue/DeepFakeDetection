@@ -200,6 +200,119 @@ async function readVideo(file: File, onFrame: (done: number) => void) {
   }
 }
 
+async function scoreSequence(ort: Ort, head: OrtSession, sequence: Float32Array) {
+  const input = new ort.Tensor("float32", sequence, [1, FRAME_COUNT, FEATURES]);
+  return (await head.run({ [head.inputNames[0]]: input }))[head.outputNames[0]].data[0];
+}
+
+// The last analyzed video, kept in this tab's memory only, so its frames can be checked further.
+let lastVideo: {
+  id: string;
+  modelVersion: string;
+  pixels: Float32Array[];
+  features: Float32Array;
+  score: number;
+} | null = null;
+
+export const AREA_GRID = 7;
+const AREA_CELL = SIZE / AREA_GRID; // 32 pixels
+
+export function canFindAreas(id: string) {
+  return lastVideo?.id === id;
+}
+
+function gaussian(sigma: number) {
+  const radius = Math.ceil(sigma * 3);
+  const weights = Array.from({ length: radius * 2 + 1 }, (_, i) =>
+    Math.exp(-((i - radius) ** 2) / (2 * sigma * sigma))
+  );
+  const total = weights.reduce((a, b) => a + b, 0);
+  return { radius, weights: weights.map((w) => w / total) };
+}
+
+const mirror = (i: number) => (i < 0 ? -i : i >= SIZE ? 2 * SIZE - 2 - i : i);
+
+function blurFrame(src: Float32Array, sigma: number): Float32Array {
+  const { radius, weights } = gaussian(sigma);
+  const pass = (from: Float32Array, step: number, lineStep: number) => {
+    const to = new Float32Array(FRAME_VALUES);
+    for (let line = 0; line < SIZE; line++) {
+      for (let i = 0; i < SIZE; i++) {
+        for (let c = 0; c < 3; c++) {
+          let sum = 0;
+          for (let k = -radius; k <= radius; k++) {
+            sum += weights[k + radius] * from[line * lineStep + mirror(i + k) * step + c];
+          }
+          to[line * lineStep + i * step + c] = sum;
+        }
+      }
+    }
+    return to;
+  };
+  return pass(pass(src, 3, SIZE * 3), SIZE * 3, 3);
+}
+
+/** 1 inside [start, end), 0 outside, with a soft edge so the edge itself does not affect the model. */
+function softRange(start: number, end: number): Float32Array {
+  const { radius, weights } = gaussian(6);
+  return Float32Array.from({ length: SIZE }, (_, i) => {
+    let sum = 0;
+    for (let k = -radius; k <= radius; k++) {
+      const p = mirror(i + k);
+      if (p >= start && p < end) sum += weights[k + radius];
+    }
+    return sum;
+  });
+}
+
+/** Blur one part of a frame at a time and score the video again. If the fake score drops,
+    that part pushed the result towards Deepfake. Returns a 7x7 grid in percentage points. */
+export async function findAreas(
+  id: string,
+  frameIndex: number,
+  onProgress: (pct: number) => void
+): Promise<number[]> {
+  const video = lastVideo;
+  if (video?.id !== id) throw new Error("Analyze this video again to check its areas.");
+
+  const ort = await loadOrt();
+  const { cnn, head } = await loadModel(ort, video.modelVersion);
+  const frame = video.pixels[frameIndex];
+  const blurred = blurFrame(frame, 20);
+  const windows = AREA_GRID - 1; // each window covers 2x2 cells and overlaps its neighbours
+  const ranges = Array.from({ length: windows }, (_, i) =>
+    softRange(i * AREA_CELL, (i + 2) * AREA_CELL)
+  );
+  const sums = new Array<number>(AREA_GRID * AREA_GRID).fill(0);
+  const counts = new Array<number>(AREA_GRID * AREA_GRID).fill(0);
+
+  for (let row = 0; row < windows; row++) {
+    for (let col = 0; col < windows; col++) {
+      const hidden = new Float32Array(FRAME_VALUES);
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          const m = ranges[row][y] * ranges[col][x];
+          for (let c = 0; c < 3; c++) {
+            const p = (y * SIZE + x) * 3 + c;
+            hidden[p] = frame[p] * (1 - m) + blurred[p] * m;
+          }
+        }
+      }
+      const input = new ort.Tensor("float32", hidden, [1, SIZE, SIZE, 3]);
+      const output = await cnn.run({ [cnn.inputNames[0]]: input });
+      const sequence = video.features.slice();
+      sequence.set(output.features_app.data, frameIndex * FEATURES);
+      const change = (video.score - (await scoreSequence(ort, head, sequence))) * 100;
+      for (const cell of [0, 1, AREA_GRID, AREA_GRID + 1]) {
+        sums[row * AREA_GRID + col + cell] += change;
+        counts[row * AREA_GRID + col + cell]++;
+      }
+      onProgress(Math.round(((row * windows + col + 1) / (windows * windows)) * 100));
+    }
+  }
+  return sums.map((sum, i) => Math.round((sum / counts[i]) * 100) / 100);
+}
+
 /** Copy of the features where one frame is replaced by the average of the other frames. */
 function hideFrame(features: Float32Array, hidden: number): Float32Array {
   const copy = features.slice();
@@ -230,17 +343,15 @@ export async function analyzeVideoInBrowser(
 
   const features = new Float32Array(FRAME_COUNT * FEATURES);
   for (let i = 0; i < FRAME_COUNT; i++) {
-    const input = new ort.Tensor("float32", video.pixels[i], [1, SIZE, SIZE, 3]);
+    // slice(): the worker takes the data it is given, and findAreas() needs the frame later
+    const input = new ort.Tensor("float32", video.pixels[i].slice(), [1, SIZE, SIZE, 3]);
     const output = await cnn.run({ [cnn.inputNames[0]]: input });
     // "features_app" gives the same result as model.predict() in the Python service.
     features.set(output.features_app.data, i * FEATURES);
     onProgress(40 + Math.round(((i + 1) / FRAME_COUNT) * 58));
   }
 
-  const scoreOf = async (sequence: Float32Array) => {
-    const input = new ort.Tensor("float32", sequence, [1, FRAME_COUNT, FEATURES]);
-    return (await head.run({ [head.inputNames[0]]: input }))[head.outputNames[0]].data[0];
-  };
+  const scoreOf = (sequence: Float32Array) => scoreSequence(ort, head, sequence);
   const score = await scoreOf(features.slice()); // copy: the worker takes the data it is given
   if (!Number.isFinite(score)) throw new Error("The model did not return a valid score.");
   const isFake = score >= 0.5;
@@ -252,8 +363,11 @@ export async function analyzeVideoInBrowser(
   }
   onProgress(100);
 
+  const id = `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  lastVideo = { id, modelVersion, pixels: video.pixels, features, score };
+
   return {
-    id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    id,
     uploadedFileName: file.name,
     status: "completed",
     predictionResult: isFake ? "Deepfake" : "Real",

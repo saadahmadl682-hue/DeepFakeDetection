@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createToken, setSessionCookie } from "@/lib/auth";
-import { exchangeCodeForUser } from "@/lib/google";
+import { exchangeCodeForUser, GOOGLE_STATE_COOKIE } from "@/lib/google";
 import { UserService } from "@/lib/services/UserService";
 
 export async function GET(req: NextRequest) {
@@ -10,6 +10,11 @@ export async function GET(req: NextRequest) {
 
   if (error || !code) {
     return NextResponse.redirect(`${base}/?error=google_auth_cancelled`);
+  }
+
+  const state = req.nextUrl.searchParams.get("state");
+  if (!state || state !== req.cookies.get(GOOGLE_STATE_COOKIE)?.value) {
+    return NextResponse.redirect(`${base}/?error=google_auth_failed`);
   }
 
   try {

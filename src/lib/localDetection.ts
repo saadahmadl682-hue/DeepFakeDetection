@@ -13,6 +13,8 @@ export interface FrameAnalysisResult {
   /** Change in the video's fake score (percentage points) caused by this frame.
       Above 0 = pushed towards Deepfake, below 0 = pushed towards Real. */
   influence?: number;
+  /** 7x7 grid (row by row): how much each area of this frame pushed towards Deepfake, in points. */
+  areas?: number[];
   // Only set by the old Python service. The model itself gives one score per video.
   label?: string;
   confidence?: number;
@@ -80,6 +82,18 @@ export function saveLocalDetection(result: LocalDetectionResult) {
     }
   }
   throw new Error("Browser storage is full. Delete some old results and try again.");
+}
+
+export function saveFrameAreas(id: string, frameIndex: number, areas: number[]) {
+  const list = getLocalDetections();
+  const frame = list.find((d) => d.id === id)?.frameResults?.[frameIndex];
+  if (!frame) return;
+  frame.areas = areas;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // Storage is full: the areas still show until the page is closed
+  }
 }
 
 export function deleteLocalDetection(id: string) {
